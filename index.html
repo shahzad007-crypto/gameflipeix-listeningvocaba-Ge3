@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Word Mastery: Muhammad Shahzad</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap');
+        .perspective-1000 { perspective: 1000px; }
+        .preserve-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        
+        body { font-family: 'Outfit', sans-serif; }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useCallback } = React;
+
+        const Icon = ({ name, className = "", size = 24 }) => {
+            const icons = {
+                Trophy: <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55.45 1 1 1h2c.55 0 1-.45 1-1v-2.34M12 2v12.66" />,
+                RefreshCw: (
+                    <>
+                        <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+                        <path d="M21 3v5h-5" />
+                        <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+                        <path d="M8 16H3v5" />
+                    </>
+                ),
+                CheckCircle2: (
+                    <>
+                        <circle cx="12" cy="12" r="10" />
+                        <path d="m9 12 2 2 4-4" />
+                    </>
+                ),
+                Zap: <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />,
+                AlertCircle: (
+                    <>
+                        <circle cx="12" cy="12" r="10" />
+                        <line x1="12" x2="12" y1="8" y2="12" />
+                        <line x1="12" x2="12.01" y1="16" y2="16" />
+                    </>
+                ),
+                ArrowRight: <path d="M5 12h14M12 5l7 7-7 7" />,
+                User: <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" />
+            };
+
+            return (
+                <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                    {icons[name] || null}
+                </svg>
+            );
+        };
+
+        const WORD_DATA = [
+            { word: 'material', clues: [{ text: 'Substance', type: 'synonym' }, { text: 'Abstract', type: 'antonym' }], context: "The designer experimented with a new _____ to make the chair lighter.", p3Target: "synonym", p3Acceptable: ["substance", "fabric", "matter"] },
+            { word: 'principal', clues: [{ text: 'Main', type: 'synonym' }, { text: 'Minor', type: 'antonym' }], context: "The _____ reason for the project's failure was lack of communication.", p3Target: "antonym", p3Acceptable: ["minor", "secondary", "subordinate"] },
+            { word: 'function', clues: [{ text: 'Purpose', type: 'synonym' }, { text: 'Malfunction', type: 'antonym' }], context: "Every feature in this app must have a clear _____.", p3Target: "synonym", p3Acceptable: ["purpose", "role", "utility"] },
+            { word: 'appealing', clues: [{ text: 'Attractive', type: 'synonym' }, { text: 'Boring', type: 'antonym' }], context: "The modern interface is very _____ to young users.", p3Target: "antonym", p3Acceptable: ["boring", "ugly", "repulsive"] },
+            { word: 'committed', clues: [{ text: 'Dedicated', type: 'synonym' }, { text: 'Indifferent', type: 'antonym' }], context: "He is fully _____ to improving his English skills.", p3Target: "synonym", p3Acceptable: ["dedicated", "loyal", "devoted"] },
+            { word: 'element', clues: [{ text: 'Component', type: 'synonym' }, { text: 'Whole', type: 'antonym' }], context: "Trust is a vital _____ of any strong relationship.", p3Target: "antonym", p3Acceptable: ["whole", "total", "entirety"] },
+            { word: 'philosophy', clues: [{ text: 'Ideology', type: 'synonym' }, { text: 'Fact', type: 'antonym' }], context: "The company's _____ is based on customer satisfaction.", p3Target: "synonym", p3Acceptable: ["ideology", "beliefs", "credo"] },
+            { word: 'innovative', clues: [{ text: 'Creative', type: 'synonym' }, { text: 'Old-fashioned', type: 'antonym' }], context: "She won an award for her _____ approach to renewable energy.", p3Target: "antonym", p3Acceptable: ["old-fashioned", "traditional", "conventional"] },
+            { word: 'sustainable', clues: [{ text: 'Eco-friendly', type: 'synonym' }, { text: 'Depletable', type: 'antonym' }], context: "We need to find _____ solutions for our city's waste problem.", p3Target: "synonym", p3Acceptable: ["eco-friendly", "renewable", "green"] }
+        ];
+
+        function App() {
+            const [phase, setPhase] = useState(1);
+            const [cards, setCards] = useState([]);
+            const [score, setScore] = useState(0);
+            const [activeCardId, setActiveCardId] = useState(null);
+            const [userInput, setUserInput] = useState('');
+            const [feedback, setFeedback] = useState(null);
+            const [phaseFinished, setPhaseFinished] = useState(false);
+
+            const initGame = useCallback(() => {
+                const shuffled = [...WORD_DATA].sort(() => Math.random() - 0.5).map((item, index) => ({
+                    ...item, id: index, clueIndex: 0, flipped: false, solved: false,
+                }));
+                setCards(shuffled);
+                setScore(0);
+                setFeedback(null);
+                setActiveCardId(null);
+                setUserInput('');
+                setPhase(1);
+                setPhaseFinished(false);
+            }, []);
+
+            useEffect(() => { initGame(); }, [initGame]);
+
+            const handleFlip = (id) => {
+                if (feedback || cards[id].solved) return;
+                setActiveCardId(id);
+                setUserInput('');
+                setCards(prev => prev.map(c => c.id === id ? { ...c, flipped: true } : c));
+            };
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                if (feedback) return;
+                
+                const currentCard = cards[activeCardId];
+                let isCorrect = false;
+
+                if (phase === 1 || phase === 2) {
+                    isCorrect = userInput.toLowerCase().trim() === currentCard.word.toLowerCase();
+                } else {
+                    isCorrect = currentCard.p3Acceptable.includes(userInput.toLowerCase().trim());
+                }
+
+                if (isCorrect) {
+                    setScore(s => s + (phase === 3 ? 150 : 100));
+                    setFeedback({ type: 'success', message: 'Perfect!' });
+                    setCards(prev => prev.map(c => c.id === activeCardId ? { ...c, solved: true } : c));
+                    setTimeout(() => {
+                        setFeedback(null);
+                        setActiveCardId(null);
+                        if (cards.filter(c => !c.solved).length === 1) setPhaseFinished(true);
+                    }, 1200);
+                } else {
+                    setScore(s => Math.max(0, s - 25));
+                    setFeedback({ type: 'error', message: 'Try again!' });
+                    setTimeout(() => {
+                        if (phase === 1) setCards(prev => prev.map(c => c.id === activeCardId ? { ...c, flipped: false, clueIndex: (c.clueIndex + 1) % c.clues.length } : c));
+                        setFeedback(null);
+                        setUserInput('');
+                    }, 1500);
+                }
+            };
+
+            return (
+                <div className="min-h-screen bg-slate-900 text-white p-4 select-none">
+                    <div className="max-w-4xl mx-auto">
+                        
+                        {/* Reference Header */}
+                        <div className="flex items-center justify-center gap-2 mb-4 text-slate-500 text-[10px] font-bold uppercase tracking-widest bg-slate-800/30 py-2 rounded-full border border-slate-700/50">
+                            <Icon name="User" size={12} />
+                            <span>Created by : Muhammad Shahzad _UTAS _IBRA _2025-2026</span>
+                        </div>
+
+                        {/* Main UI Header */}
+                        <div className="flex flex-col md:flex-row justify-between items-center mb-6 gap-4 bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-xl">
+                            <div className="flex items-center gap-4">
+                                <div className="bg-indigo-500 p-3 rounded-xl text-white shadow-lg shadow-indigo-500/20"><Icon name="Trophy" size={28} /></div>
+                                <div>
+                                    <h1 className="text-2xl font-black uppercase leading-none">Vocabulary Mastery</h1>
+                                    <p className="text-slate-400 text-sm font-medium mt-1">Phase {phase}: {phase === 1 ? 'Recognition' : phase === 2 ? 'Context' : 'Production'}</p>
+                                </div>
+                            </div>
+                            <div className="text-center">
+                                <p className="text-[10px] text-slate-500 uppercase font-black tracking-widest mb-1">Total Score</p>
+                                <div className="text-4xl font-black text-amber-400">{score}</div>
+                            </div>
+                        </div>
+
+                        {phaseFinished ? (
+                            <div className="text-center p-12 bg-indigo-600/10 rounded-3xl border border-indigo-500/20">
+                                <h2 className="text-3xl font-black mb-4">Phase Complete!</h2>
+                                <button onClick={() => { setPhase(p => p + 1); setPhaseFinished(false); }} className="px-8 py-4 bg-indigo-500 rounded-2xl font-bold flex items-center gap-2 mx-auto hover:bg-indigo-400 transition-colors">
+                                    Continue to Phase {phase + 1} <Icon name="ArrowRight" size={18} />
+                                </button>
+                            </div>
+                        ) : (
+                            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                                {cards.map(card => (
+                                    <div key={card.id} onClick={() => handleFlip(card.id)} className={`h-32 perspective-1000 cursor-pointer ${card.solved ? 'opacity-40 grayscale pointer-events-none' : ''}`}>
+                                        <div className={`relative w-full h-full transition-transform duration-500 preserve-3d ${card.flipped ? 'rotate-y-180' : ''}`}>
+                                            <div className="absolute inset-0 backface-hidden bg-slate-800 border-2 border-slate-700 rounded-xl flex items-center justify-center font-black text-slate-600">?</div>
+                                            <div className="absolute inset-0 backface-hidden rotate-y-180 bg-indigo-600/20 border-2 border-indigo-500/50 rounded-xl flex items-center justify-center p-2 text-center text-[10px] font-bold">
+                                                {phase === 1 ? card.clues[card.clueIndex].text : phase === 2 ? 'Check Context' : `Write ${card.p3Target}`}
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+
+                        {activeCardId !== null && !cards[activeCardId].solved && (
+                            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md">
+                                <div className="bg-slate-800 w-full max-w-md p-8 rounded-3xl border border-slate-700 shadow-2xl">
+                                    <div className="text-center mb-6">
+                                        <div className="inline-block px-4 py-2 bg-indigo-500/20 rounded-full text-indigo-400 text-[10px] font-black uppercase tracking-widest mb-4">Challenge</div>
+                                        <p className="text-lg font-bold leading-relaxed italic">
+                                            {phase === 1 ? `"${cards[activeCardId].clues[cards[activeCardId].clueIndex].text}"` : phase === 2 ? cards[activeCardId].context : `Provide a ${cards[activeCardId].p3Target} for: ${cards[activeCardId].word.toUpperCase()}`}
+                                        </p>
+                                    </div>
+                                    {feedback ? (
+                                        <div className={`p-4 rounded-xl text-center font-bold ${feedback.type === 'success' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}`}>{feedback.message}</div>
+                                    ) : (
+                                        <form onSubmit={handleSubmit} className="space-y-4">
+                                            <input autoFocus type="text" value={userInput} onChange={e => setUserInput(e.target.value)} placeholder="Type answer..." className="w-full bg-slate-900 border-2 border-slate-700 rounded-2xl px-6 py-4 text-center text-xl font-bold uppercase text-indigo-400 outline-none focus:border-indigo-500" />
+                                            <button type="submit" className="w-full py-4 bg-indigo-500 rounded-2xl font-black uppercase tracking-widest shadow-lg shadow-indigo-500/20">Submit</button>
+                                        </form>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
